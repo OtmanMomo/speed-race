@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1017">
+<title>سباق السرعة</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d1017;color:#c8d2de;
+    font-family:system-ui,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;
+    display:flex;align-items:center;justify-content:center;text-align:center}
+  #m{font-size:15px;line-height:1.9;max-width:300px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8fe0ff;margin:0 3px;
+    animation:b 1s infinite ease-in-out}
+  .dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,100%{opacity:.25}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div id="m">جارٍ تحميل اللعبة <span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+<script>
+// Loads the newest published bundle. Uploads land as "<n>-game.js", so probe for the highest n.
+(async function () {
+  const msg = document.getElementById('m');
+  const probes = [];
+  for (let n = 1; n <= 24; n++) probes.push(n);
+  const found = await Promise.all(probes.map(async (n) => {
+    try {
+      const r = await fetch('./' + n + '-game.js', { method: 'HEAD', cache: 'no-store' });
+      return r.ok ? n : 0;
+    } catch (e) { return 0; }
+  }));
+  let best = 0;
+  for (const n of found) if (n > best) best = n;
+  const names = best ? [best + '-game.js', 'game.js'] : ['game.js'];
+  for (const name of names) {
+    try {
+      const r = await fetch('./' + name, { method: 'HEAD', cache: 'no-store' });
+      if (!r.ok) continue;
+      const s = document.createElement('script');
+      s.src = './' + name;
+      s.onerror = () => { msg.textContent = 'تعذّر تشغيل اللعبة'; };
+      document.body.appendChild(s);
+      msg.style.display = 'none';
+      return;
+    } catch (e) { }
+  }
+  msg.textContent = 'تعذّر تحميل اللعبة. حدّث الصفحة.';
+})();
+</script>
+</body>
+</html>
