@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1017">
+<title>مدينة السرعة</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0d1017;color:#f2f4f8;
+    font-family:system-ui,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;user-select:none;touch-action:none}
+  #c{position:fixed;inset:0;display:block}
+  .hide{display:none!important}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #top{position:absolute;top:0;right:0;left:0;padding:10px 12px;display:flex;justify-content:space-between;
+    align-items:flex-start;background:linear-gradient(#000000aa,#0000);font-weight:800;font-size:14px}
+  .pill{background:#00000070;border:1px solid #ffffff26;border-radius:11px;padding:5px 10px;white-space:nowrap}
+  #mid{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center}
+  #time{font-size:20px;font-weight:800;letter-spacing:.5px}
+  #speed{position:absolute;top:52px;right:12px;font-size:12px;opacity:.85}
+  #fpsbox{position:absolute;top:52px;left:12px;font-size:11px;color:#ffffff77}
+  #mapwrap{position:absolute;top:76px;left:10px;width:112px;height:112px;border-radius:12px;overflow:hidden;
+    background:#0b1220aa;border:1px solid #ffffff2e;box-shadow:0 4px 14px #0006}
+  #map{display:block;width:112px;height:112px}
+  #pos{position:absolute;top:70px;right:12px;font-size:12px;font-weight:800;background:#00000070;
+    border:1px solid #ffffff26;border-radius:11px;padding:4px 9px}
+  #snd{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;
+    background:#0f1622cc;border:2px solid #ffffff33;color:#eef2f7;font-size:19px;display:flex;align-items:center;
+    justify-content:center;pointer-events:auto}
+  #snd.off{opacity:.45}
+  #arrowwrap{position:absolute;top:84px;left:50%;transform:translateX(-50%);width:46px;height:46px;
+    border-radius:50%;background:#00000055;border:1px solid #ffffff33;display:flex;align-items:center;justify-content:center}
+  #arrow{font-size:24px;color:#f0c419;transition:transform .1s linear;line-height:1}
+  #count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:96px;font-weight:900;color:#fff;text-shadow:0 6px 24px #000a;pointer-events:none}
+  #pads{position:absolute;inset:0;pointer-events:none}
+  .pad{position:absolute;bottom:22px;display:flex;gap:12px;pointer-events:auto}
+  #steer{left:16px}
+  #pedals{right:16px;flex-direction:column}
+  .btn{width:82px;height:82px;border-radius:22px;display:flex;align-items:center;justify-content:center;
+    font-size:34px;font-weight:900;color:#eef2f7;background:#0f1622cc;border:2px solid #ffffff33;
+    box-shadow:0 6px 18px #0006;transition:transform .06s,background .06s}
+  .btn.on{background:#2f7de0e0;border-color:#ffffff88;transform:scale(.95)}
+  #gas{background:#1e7a3ccc;border-color:#5bd68a66;font-size:30px}
+  #gas.on{background:#2ec96bE6}
+  #brake{background:#8a2323cc;border-color:#ff808066;font-size:30px}
+  #brake.on{background:#d63a3aE6}
+  .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;background:radial-gradient(#0b1220bb,#05070bef);text-align:center;padding:24px;z-index:5}
+  .panel h1{margin:0;font-size:29px;letter-spacing:.5px}
+  .panel p{margin:0;font-size:14px;line-height:1.8;color:#c8d2de;max-width:320px}
+  .cta{font:inherit;font-size:19px;font-weight:800;color:#04121f;background:linear-gradient(#8fe0ff,#49b6ea);
+    border:0;border-radius:16px;padding:14px 34px;box-shadow:0 10px 26px #49b6ea55}
+  .row{display:flex;gap:18px;font-size:15px;font-weight:700}
+  .row b{font-weight:900;color:#8fe0ff}
+  #loading{font-size:15px;color:#c8d2de}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8fe0ff;margin:0 3px;
+    animation:b 1s infinite ease-in-out}
+  .dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,100%{opacity:.25}50%{opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hide">
+  <div id="top">
+    <span class="pill" id="lap">البوابة 1/6</span>
+    <div id="mid"><div id="time">00:00.00</div></div>
+    <span class="pill" id="best">أفضل --:--</span>
+  </div>
+  <div id="speed"></div>
+  <div id="pos">المركز 1/3</div>
+  <div id="mapwrap"><canvas id="map" width="112" height="112"></canvas></div>
+  <button id="snd" aria-label="الصوت">🔊</button>
+  <div id="fpsbox"></div>
+  <div id="arrowwrap"><div id="arrow">▲</div></div>
+  <div id="count" class="hide">3</div>
+  <div id="pads">
+    <div class="pad" id="steer">
+      <div class="btn" id="left">◀</div>
+      <div class="btn" id="right">▶</div>
+    </div>
+    <div class="pad" id="pedals">
+      <div class="btn" id="gas">▲</div>
+      <div class="btn" id="brake">▼</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="loading">جارٍ بناء المدينة <span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+
+<div class="panel hide" id="menu">
+  <h1>مدينة السرعة</h1>
+  <p>ست بوابات في المدينة، بالترتيب. السهم الأصفر يدلك على البوابة التالية. الوقت يتوقف عند البوابة السادسة.</p>
+  <div class="row"><span>أفضل جولة: <b id="menu_best">--:--</b></span></div>
+  <button class="cta" id="start">ابدأ الجولة</button>
+</div>
+
+<div class="panel hide" id="result">
+  <h1>أكملت الجولة!</h1>
+  <div class="row"><span>الوقت: <b id="res_total">--:--</b></span></div>
+  <div class="row"><span>أفضل جولة: <b id="res_best">--:--</b></span></div>
+  <button class="cta" id="retry">أعد المحاولة</button>
+</div>
+
+<script>
+(async function(){
+  var msg=document.getElementById('loading');
+  var pick=new URLSearchParams(location.search).get('build');
+  if(pick){ var s0=document.createElement('script'); s0.src='./'+pick+'-game.js'; document.body.appendChild(s0); return; }
+  var probes=[]; for(var n=1;n<=24;n++) probes.push(n);
+  var found=await Promise.all(probes.map(function(n){ return fetch('./'+n+'-game.js',{method:'HEAD',cache:'no-store'}).then(function(r){return r.ok?n:0;}).catch(function(){return 0;}); }));
+  var best=0; found.forEach(function(n){ if(n>best) best=n; });
+  var names = best ? [best+'-game.js','game.js'] : ['game.js'];
+  for(var i=0;i<names.length;i++){
+    try { var r=await fetch('./'+names[i],{method:'HEAD',cache:'no-store'}); if(!r.ok) continue;
+      var s=document.createElement('script'); s.src='./'+names[i];
+      s.onerror=function(){ if(msg) msg.textContent='تعذّر تشغيل اللعبة'; };
+      document.body.appendChild(s); return;
+    } catch(e){}
+  }
+  if(msg) msg.textContent='تعذّر تحميل اللعبة. حدّث الصفحة.';
+})();
+</script>
+</body>
+</html>
